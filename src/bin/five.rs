@@ -11,6 +11,23 @@ enum Token<'a > {
     Backspace,
 }
 
+fn press(c: u32, t: &Token) -> u32 {
+    match t {
+        Token::Number{value} => {
+            let a = value.trim_matches(['[', ']']);
+            if c == 0 { a.parse().unwrap() } else { format!("{c}{a}").parse().unwrap() }
+        },
+        Token::Multiply{value} => c * value.trim_matches(['[', ']', '*']).parse::<u32>().unwrap(),
+        Token::Divide{value} => c / value.trim_matches(['[', ']', '/']).parse::<u32>().unwrap(),
+        Token::Replace{value} => {
+            let (a, b) = value.trim_matches(['[', ']']).split_once("->").unwrap();
+            c.to_string().replace(a, b).parse().unwrap()
+        },
+        Token::Octal{..} => format!("{c:o}").parse().unwrap(),
+        Token::Backspace => c / 10,
+    }
+}
+
 fn main() {
     let mut tokens: Vec<Token> = vec!();
     let source = fs::read_to_string("ip.txt").unwrap();
@@ -63,198 +80,9 @@ fn main() {
     for a in tokens.iter() {
         for b in &tokens {
             for c in &numbers {
-                let c = *c;
-                let (x, j) = match (a, b) {
-                    (Token::Number{value: val1}, Token::Number{value: val2}) => {
-                        let x: u32 = if c == 0 { val1.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", c, val1.trim_matches(['[', ']'])).parse().unwrap() };
-                        let y: u32 = if x == 0 { val2.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", x, val2.trim_matches(['[', ']'])).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Number{value: val1}, Token::Multiply{value: val2}) => {
-                        let x: u32 = if c == 0 { val1.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", c, val1.trim_matches(['[', ']'])).parse().unwrap() };
-                        let y = x * val2.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Number{value: val1}, Token::Divide{value: val2}) => {
-                        let x: u32 = if c == 0 { val1.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", c, val1.trim_matches(['[', ']'])).parse().unwrap() };
-                        let y = x / val2.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Number{value: val1}, Token::Replace{value: val2}) => {
-                        let x: u32 = if c == 0 { val1.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", c, val1.trim_matches(['[', ']'])).parse().unwrap() };
-                        let y: u32 = { let (from, to) = val2.trim_matches(['[', ']']).split_once("->").unwrap(); x.to_string().replace(from, to).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Number{value: val1}, Token::Octal{..}) => {
-                        let x: u32 = if c == 0 { val1.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", c, val1.trim_matches(['[', ']'])).parse().unwrap() };
-                        let y: u32 = format!("{:o}", x).parse().unwrap();
-                        (x, y)
-                    },
-                    (Token::Number{value: val1}, Token::Backspace) => {
-                        let x: u32 = if c == 0 { val1.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", c, val1.trim_matches(['[', ']'])).parse().unwrap() };
-                        let y = x / 10;
-                        (x, y)
-                    },
-
-                    (Token::Multiply{value: val1}, Token::Number{value: val2}) => {
-                        let x = c * val1.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        let y: u32 = if x == 0 { val2.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", x, val2.trim_matches(['[', ']'])).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Multiply{value: val1}, Token::Multiply{value: val2}) => {
-                        let x = c * val1.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        let y = x * val2.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Multiply{value: val1}, Token::Divide{value: val2}) => {
-                        let x = c * val1.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        let y = x / val2.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Multiply{value: val1}, Token::Replace{value: val2}) => {
-                        let x = c * val1.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        let y: u32 = { let (from, to) = val2.trim_matches(['[', ']']).split_once("->").unwrap(); x.to_string().replace(from, to).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Multiply{value: val1}, Token::Octal{..}) => {
-                        let x = c * val1.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        let y: u32 = format!("{:o}", x).parse().unwrap();
-                        (x, y)
-                    },
-                    (Token::Multiply{value: val1}, Token::Backspace) => {
-                        let x = c * val1.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        let y = x / 10;
-                        (x, y)
-                    },
-
-                    (Token::Divide{value: val1}, Token::Number{value: val2}) => {
-                        let x = c / val1.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        let y: u32 = if x == 0 { val2.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", x, val2.trim_matches(['[', ']'])).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Divide{value: val1}, Token::Multiply{value: val2}) => {
-                        let x = c / val1.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        let y = x * val2.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Divide{value: val1}, Token::Divide{value: val2}) => {
-                        let x = c / val1.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        let y = x / val2.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Divide{value: val1}, Token::Replace{value: val2}) => {
-                        let x = c / val1.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        let y: u32 = { let (from, to) = val2.trim_matches(['[', ']']).split_once("->").unwrap(); x.to_string().replace(from, to).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Divide{value: val1}, Token::Octal{..}) => {
-                        let x = c / val1.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        let y: u32 = format!("{:o}", x).parse().unwrap();
-                        (x, y)
-                    },
-                    (Token::Divide{value: val1}, Token::Backspace) => {
-                        let x = c / val1.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        let y = x / 10;
-                        (x, y)
-                    },
-
-                    (Token::Replace{value: val1}, Token::Number{value: val2}) => {
-                        let x: u32 = { let (from, to) = val1.trim_matches(['[', ']']).split_once("->").unwrap(); c.to_string().replace(from, to).parse().unwrap() };
-                        let y: u32 = if x == 0 { val2.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", x, val2.trim_matches(['[', ']'])).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Replace{value: val1}, Token::Multiply{value: val2}) => {
-                        let x: u32 = { let (from, to) = val1.trim_matches(['[', ']']).split_once("->").unwrap(); c.to_string().replace(from, to).parse().unwrap() };
-                        let y = x * val2.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Replace{value: val1}, Token::Divide{value: val2}) => {
-                        let x: u32 = { let (from, to) = val1.trim_matches(['[', ']']).split_once("->").unwrap(); c.to_string().replace(from, to).parse().unwrap() };
-                        let y = x / val2.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Replace{value: val1}, Token::Replace{value: val2}) => {
-                        let x: u32 = { let (from, to) = val1.trim_matches(['[', ']']).split_once("->").unwrap(); c.to_string().replace(from, to).parse().unwrap() };
-                        let y: u32 = { let (from, to) = val2.trim_matches(['[', ']']).split_once("->").unwrap(); x.to_string().replace(from, to).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Replace{value: val1}, Token::Octal{..}) => {
-                        let x: u32 = { let (from, to) = val1.trim_matches(['[', ']']).split_once("->").unwrap(); c.to_string().replace(from, to).parse().unwrap() };
-                        let y: u32 = format!("{:o}", x).parse().unwrap();
-                        (x, y)
-                    },
-                    (Token::Replace{value: val1}, Token::Backspace) => {
-                        let x: u32 = { let (from, to) = val1.trim_matches(['[', ']']).split_once("->").unwrap(); c.to_string().replace(from, to).parse().unwrap() };
-                        let y = x / 10;
-                        (x, y)
-                    },
-
-                    (Token::Octal{..}, Token::Number{value: val2}) => {
-                        let x: u32 = format!("{:o}", c).parse().unwrap();
-                        let y: u32 = if x == 0 { val2.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", x, val2.trim_matches(['[', ']'])).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Octal{..}, Token::Multiply{value: val2}) => {
-                        let x: u32 = format!("{:o}", c).parse().unwrap();
-                        let y = x * val2.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Octal{..}, Token::Divide{value: val2}) => {
-                        let x: u32 = format!("{:o}", c).parse().unwrap();
-                        let y = x / val2.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Octal{..}, Token::Replace{value: val2}) => {
-                        let x: u32 = format!("{:o}", c).parse().unwrap();
-                        let y: u32 = { let (from, to) = val2.trim_matches(['[', ']']).split_once("->").unwrap(); x.to_string().replace(from, to).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Octal{..}, Token::Octal{..}) => {
-                        let x: u32 = format!("{:o}", c).parse().unwrap();
-                        let y: u32 = format!("{:o}", x).parse().unwrap();
-                        (x, y)
-                    },
-                    (Token::Octal{..}, Token::Backspace) => {
-                        let x: u32 = format!("{:o}", c).parse().unwrap();
-                        let y = x / 10;
-                        (x, y)
-                    },
-
-                    (Token::Backspace, Token::Number{value: val2}) => {
-                        let x = c / 10;
-                        let y: u32 = if x == 0 { val2.trim_matches(['[', ']']).parse().unwrap() } else { format!("{}{}", x, val2.trim_matches(['[', ']'])).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Backspace, Token::Multiply{value: val2}) => {
-                        let x = c / 10;
-                        let y = x * val2.trim_matches(['[', ']', '*']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Backspace, Token::Divide{value: val2}) => {
-                        let x = c / 10;
-                        let y = x / val2.trim_matches(['[', ']', '/']).parse::<u32>().unwrap();
-                        (x, y)
-                    },
-                    (Token::Backspace, Token::Replace{value: val2}) => {
-                        let x = c / 10;
-                        let y: u32 = { let (from, to) = val2.trim_matches(['[', ']']).split_once("->").unwrap(); x.to_string().replace(from, to).parse().unwrap() };
-                        (x, y)
-                    },
-                    (Token::Backspace, Token::Octal{..}) => {
-                        let x = c / 10;
-                        let y: u32 = format!("{:o}", x).parse().unwrap();
-                        (x, y)
-                    },
-                    (Token::Backspace, Token::Backspace) => {
-                        let x = c / 10;
-                        let y = x / 10;
-                        (x, y)
-                    },
-
-                };
-                reached.insert(c); // 1 press
-                reached.insert(x); // 2 presses
-                reached.insert(j); // 3 presses
+                reached.insert(*c);
+                reached.insert(press(*c, a));
+                reached.insert(press(press(*c, a), b));
             }
         }
     }
